@@ -1,0 +1,50 @@
+{
+  "overhead": [
+    {
+      "concurrency": 50,
+      "requests": 2000,
+      "rps": 31904.514128228133,
+      "p50_ms": 1.3165959999999999,
+      "p95_ms": 2.2221900000000003,
+      "p99_ms": 9.478201,
+      "error_rate_pct": 0.0
+    },
+    {
+      "concurrency": 100,
+      "requests": 2000,
+      "rps": 30815.952494127636,
+      "p50_ms": 2.373989,
+      "p95_ms": 5.348000000000001,
+      "p99_ms": 18.25608,
+      "error_rate_pct": 0.0
+    }
+  ],
+  "prefix_vs_round_robin": [
+    {
+      "policy": "round_robin",
+      "requests": 400,
+      "concurrency": 24,
+      "kv_cache_hit_rate_pct": 49.0,
+      "ttft_p50_ms": 120.712903,
+      "ttft_p95_ms": 122.27873699999999,
+      "ttft_p99_ms": 122.434744,
+      "e2e_p95_ms": 153.612771
+    },
+    {
+      "policy": "prefix_bounded",
+      "requests": 400,
+      "concurrency": 24,
+      "kv_cache_hit_rate_pct": 83.0,
+      "ttft_p50_ms": 41.260065999999995,
+      "ttft_p95_ms": 121.960516,
+      "ttft_p99_ms": 122.243004,
+      "e2e_p95_ms": 152.915325
+    }
+  ],
+  "failover": {
+    "requests": 200,
+    "concurrency": 20,
+    "error_rate_pct": 0.0,
+    "healthy_backends_after": 3
+  }
+}
