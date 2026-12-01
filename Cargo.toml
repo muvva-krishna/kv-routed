@@ -1,0 +1,32 @@
+[package]
+name = "kv-routed"
+version = "0.1.0"
+edition = "2024"
+description = "Prefix- and KV-cache-aware LLM inference router with bounded-load consistent hashing, zero-buffering SSE telemetry, and vLLM metrics scraping"
+license = "MIT"
+
+[lib]
+name = "kv_routed"
+path = "src/lib.rs"
+
+[[bin]]
+name = "kv-routed"
+path = "src/main.rs"
+
+[[bin]]
+name = "bench"
+path = "src/bin/bench.rs"
+
+[dependencies]
+axum = "0.8"
+bytes = "1"
+futures-util = "0.3"
+prometheus-client = "0.26"
+rand = "0.9"
+reqwest = { version = "0.12", default-features = false, features = ["stream", "json", "http2", "rustls-tls"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["full"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["json", "env-filter"] }
+xxhash-rust = { version = "0.8", features = ["xxh3"] }
