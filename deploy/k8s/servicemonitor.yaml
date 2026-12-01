@@ -1,0 +1,15 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: kv-routed
+  labels:
+    app.kubernetes.io/name: kv-routed
+    release: prometheus
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kv-routed
+  endpoints:
+    - port: admin
+      path: /metrics
+      interval: 15s

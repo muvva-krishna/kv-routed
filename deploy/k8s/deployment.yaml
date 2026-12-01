@@ -1,0 +1,75 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kv-routed
+  labels:
+    app.kubernetes.io/name: kv-routed
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kv-routed
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: kv-routed
+    spec:
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: kv-routed
+          image: ghcr.io/muvva-krishna/kv-routed:v0.1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+            - name: admin
+              containerPort: 9090
+              protocol: TCP
+          env:
+            - name: DATA_ADDR
+              value: "0.0.0.0:8080"
+            - name: ADMIN_ADDR
+              value: "0.0.0.0:9090"
+            - name: BACKENDS
+              value: "http://vllm-0.vllm-headless.inference.svc.cluster.local:8000,http://vllm-1.vllm-headless.inference.svc.cluster.local:8000"
+            - name: ROUTING_POLICY
+              value: "prefix_bounded"
+            - name: DRAIN_TIMEOUT_SECS
+              value: "45"
+          lifecycle:
+            preStop:
+              exec:
+                command: ["/bin/sh", "-c", "sleep 5"]
+          livenessProbe:
+            httpGet:
+              path: /livez
+              port: admin
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: admin
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 100m
+              memory: 64Mi
+            limits:
+              cpu: 1000m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL

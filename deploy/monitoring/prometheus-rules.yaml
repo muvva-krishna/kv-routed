@@ -1,0 +1,87 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: kv-routed-slo-rules
+  labels:
+    app.kubernetes.io/name: kv-routed
+    release: prometheus
+spec:
+  groups:
+    - name: kv-routed.recording
+      rules:
+        - record: kv_routed:requests:rate5m
+          expr: sum(rate(kv_routed_requests_total[5m]))
+        - record: kv_routed:errors:rate5m
+          expr: sum(rate(kv_routed_requests_total{status_class="5xx"}[5m]))
+        - record: kv_routed:error_ratio:5m
+          expr: |
+            sum(rate(kv_routed_requests_total{status_class="5xx"}[5m]))
+            / clamp_min(sum(rate(kv_routed_requests_total[5m])), 1e-9)
+        - record: kv_routed:error_ratio:30m
+          expr: |
+            sum(rate(kv_routed_requests_total{status_class="5xx"}[30m]))
+            / clamp_min(sum(rate(kv_routed_requests_total[30m])), 1e-9)
+        - record: kv_routed:error_ratio:1h
+          expr: |
+            sum(rate(kv_routed_requests_total{status_class="5xx"}[1h]))
+            / clamp_min(sum(rate(kv_routed_requests_total[1h])), 1e-9)
+        - record: kv_routed:error_ratio:6h
+          expr: |
+            sum(rate(kv_routed_requests_total{status_class="5xx"}[6h]))
+            / clamp_min(sum(rate(kv_routed_requests_total[6h])), 1e-9)
+        - record: kv_routed:ttft_p95:5m
+          expr: |
+            histogram_quantile(
+              0.95,
+              sum by (le) (rate(kv_routed_ttft_seconds_bucket[5m]))
+            )
+
+    - name: kv-routed.alerts
+      rules:
+        # 99.9% availability SLO (error budget = 0.001): 14.4x fast burn (1h & 5m)
+        - alert: KVRoutedErrorBudgetBurnCritical
+          expr: |
+            kv_routed:error_ratio:1h > (14.4 * 0.001)
+            and
+            kv_routed:error_ratio:5m > (14.4 * 0.001)
+          for: 2m
+          labels:
+            severity: critical
+            service: kv-routed
+          annotations:
+            summary: "kv-routed fast error-budget burn (14.4x)"
+            description: "5m and 1h 5xx error ratios exceed 1.44% (burning 2% of 30d budget in 1h)."
+
+        # 6x slow burn (6h & 30m)
+        - alert: KVRoutedErrorBudgetBurnWarning
+          expr: |
+            kv_routed:error_ratio:6h > (6 * 0.001)
+            and
+            kv_routed:error_ratio:30m > (6 * 0.001)
+          for: 15m
+          labels:
+            severity: warning
+            service: kv-routed
+          annotations:
+            summary: "kv-routed sustained error-budget burn (6x)"
+            description: "30m and 6h 5xx error ratios exceed 0.6%."
+
+        - alert: KVRoutedHighTTFT
+          expr: kv_routed:ttft_p95:5m > 1.0
+          for: 5m
+          labels:
+            severity: warning
+            service: kv-routed
+          annotations:
+            summary: "kv-routed p95 TTFT above 1.0s"
+            description: "Cluster-wide 5m p95 time-to-first-token exceeded 1.0s."
+
+        - alert: KVRoutedNoHealthyBackends
+          expr: sum(kv_routed_backend_healthy) == 0
+          for: 30s
+          labels:
+            severity: critical
+            service: kv-routed
+          annotations:
+            summary: "kv-routed has zero healthy vLLM backends"
+            description: "All configured inference backends failed active health probes."
